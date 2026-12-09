@@ -17,3 +17,6 @@ __pycache__/
 .venv/
 logs/
 tensorboard/
+
+# 外部工具（LibreHardwareMonitor 等）
+tools/

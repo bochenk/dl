@@ -99,6 +99,7 @@ def main():
     p.add_argument("--reserve-gb", type=float, default=1.5, help="auto 時保留多少 VRAM 給網路訓練")
     p.add_argument("--batch", type=int, default=2048)
     p.add_argument("--grad-steps", type=int, default=1, help="每次 vec step（n_envs 筆經驗）做幾次梯度更新")
+    p.add_argument("--train-freq", type=int, default=1, help="每幾次 vec step 訓練一次（環境少時調大，維持更新比例）")
     p.add_argument("--lr", type=float, default=1e-4)
     p.add_argument("--continue", dest="cont", default=None, help="接續訓練的模型路徑")
     p.add_argument("--seed", type=int, default=0)
@@ -129,7 +130,7 @@ def main():
     if args.cont:
         print(f"接續訓練：{args.cont}")
         model = DQN.load(args.cont, env=env, buffer_size=buffer_size, batch_size=args.batch,
-                         gradient_steps=args.grad_steps, **gpu_buffer)
+                         gradient_steps=args.grad_steps, train_freq=args.train_freq, **gpu_buffer)
         reset = False
     else:
         model = DQN(
@@ -139,7 +140,7 @@ def main():
             learning_starts=50_000,
             batch_size=args.batch,
             gamma=0.99,
-            train_freq=1,              # 每次 vec step（= n_envs 筆經驗）訓練一次
+            train_freq=args.train_freq,  # 每 train_freq 次 vec step（= n_envs×train_freq 筆經驗）訓練一次
             gradient_steps=args.grad_steps,
             target_update_interval=10_000,
             exploration_fraction=0.1,
