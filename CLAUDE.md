@@ -33,4 +33,12 @@
 - 訓練：不一定使用PPO，可以使用其他模型或演算法訓練(沒有說明禁止的地方都能改)
   - 換成非 PPO 的演算法時，`play.py` 寫死的 `PPO.load(...)` 要改成對應的類別（改 play.py 前要先詢問使用者）；`env.train()` 可直接傳入 DQN、A2C 等 SB3 演算法，不用改。
 
+## 目前方案：RAM + DQN（`pacman_client/train_dqn.py`）
+- 觀察（`custom_wrappers.py`）：Dict{image 灰階 1×84×84, ram 182 維特徵：位置、速度、往前 4/8 步預測、鬼可吃、距離、大力丸計時、原始 RAM}。`USE_CUSTOM_OBS=True`。
+- RAM 位址已驗證：小精靈 (10,16)、鬼 (6,12)(7,13)(8,14)(9,15)、水果 (11,17)；像素 x=ram-8、y=ram+6；`ram[1..4]` bit7=鬼可吃；`ram[116]`=大力丸倒數。
+- 獎勵：log 壓縮分數（豆子=+1）、連續 50 步沒得分後每步 -0.1、掉命 -10。
+- 網路 `RamImageExtractor`（CNN+MLP），`MultiInputPolicy`；`game_environment.train()` 寫死 CnnPolicy 不能用，所以自己建 DQN。
+- Replay buffer 放 GPU（`gpu_buffer.py`），auto 用滿 VRAM（約 30 萬筆）；子行程用 fork（forkserver 會吃光 7GB RAM）。
+- 預設 16 envs、batch 2048、grad-steps 4 → GPU 約 100%。
+- 本地評估：`python eval_local.py [模型] [局數]`（不上傳）。`play.py` 還是 `PPO.load`，上傳前要改（先問使用者）。
 

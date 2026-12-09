@@ -74,3 +74,38 @@ class CustomCNN(BaseFeaturesExtractor):
             提取的特徵
         """
         return self.linear(self.cnn(observations))
+
+
+class RamImageExtractor(BaseFeaturesExtractor):
+    """
+    給 custom_wrappers.CustomObservationWrapper 的 Dict 觀察用（搭配 MultiInputPolicy）：
+      image (1,84,84) ──CNN──┐
+                              ├─ concat ─> Linear ─> features_dim
+      ram   (N,)      ──MLP──┘
+    image 已由 SB3 除以 255；ram 特徵已在 wrapper 裡正規化。
+    """
+    def __init__(self, observation_space: spaces.Dict, features_dim: int = 512,
+                 ram_hidden: int = 256):
+        super().__init__(observation_space, features_dim)
+        img_space = observation_space["image"]
+        n_ram = observation_space["ram"].shape[0]
+
+        self.cnn = nn.Sequential(
+            nn.Conv2d(img_space.shape[0], 32, kernel_size=8, stride=4), nn.ReLU(),
+            nn.Conv2d(32, 64, kernel_size=4, stride=2), nn.ReLU(),
+            nn.Conv2d(64, 64, kernel_size=3, stride=1), nn.ReLU(),
+            nn.Flatten(),
+        )
+        with th.no_grad():
+            n_flat = self.cnn(th.zeros(1, *img_space.shape)).shape[1]
+
+        self.ram_mlp = nn.Sequential(
+            nn.Linear(n_ram, ram_hidden), nn.ReLU(),
+            nn.Linear(ram_hidden, ram_hidden), nn.ReLU(),
+        )
+        self.linear = nn.Sequential(nn.Linear(n_flat + ram_hidden, features_dim), nn.ReLU())
+
+    def forward(self, observations) -> th.Tensor:
+        img = self.cnn(observations["image"])
+        ram = self.ram_mlp(observations["ram"])
+        return self.linear(th.cat([img, ram], dim=1))

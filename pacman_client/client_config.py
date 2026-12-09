@@ -19,7 +19,7 @@ AVATAR_PATH = None
 MODEL_PATH = "models/MsPacman-v5.zip"
 
 # 這個模型訓練時有沒有開 use_custom_obs（自訂觀察處理）？要跟訓練時一樣，模型才看得懂畫面
-USE_CUSTOM_OBS = False
+USE_CUSTOM_OBS = True
 
 
 # ----------------------------------------------------------
