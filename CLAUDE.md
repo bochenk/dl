@@ -4,7 +4,8 @@
 排行榜：https://pacman.e806.tw（排行榜名次占助教成績 40%：第 1 名 100 分，往下遞減，最低保底 60 分）
 
 ## 環境
-- Python 3.10、GPU 版 PyTorch（`pip install torch --index-url https://download.pytorch.org/whl/cu121`），接著 `pip install -r requirements.txt`
+- 使用wsl
+- 建立conda環境
 - 套件：gymnasium、ale-py、stable-baselines3、opencv-python-headless、numpy、matplotlib、requests
 - 確認 GPU：`python -c "import torch; print(torch.cuda.is_available())"`
 
@@ -15,7 +16,7 @@
 | custom_wrappers.py | CustomRewardWrapper（只影響訓練）、CustomObservationWrapper（訓練與遊玩都會套用） | 可以改 |
 | custom_policy.py | CustomCNN 特徵擷取網路（use_custom_policy=True 才會用到） | 可以改 |
 | example_usage.ipynb / .py | PPO 參數、訓練、接續訓練、遊玩 | 可以改 |
-| play.py | 連續玩 N 局，只上傳破自己紀錄的那局 | 不用改 |
+| play.py | 連續玩 N 局，只上傳破自己紀錄的那局 | 詢問使用者後可更改 |
 | game_environment.py | 環境、錄影、HMAC 簽名、上傳 | **不要改**（改了上傳會失敗） |
 
 - `game_environment.py` 已換成助教後來發的新版（gzip 上傳、邊玩邊錄影、一局最多 216000 幀）。zip 裡的舊版留在 `game_environment.py.old_from_zip`。
@@ -27,10 +28,7 @@
 - 模型存在 `models/MsPacman-v5.zip`，錄影存在 `recordings/`。
 - 伺服器會逐幀檢查錄影；同一個學號兩次上傳至少間隔 5 秒。
 - 環境是 `ALE/MsPacman-v5`（frameskip=4、有 sticky actions），原始觀察是 210×160×3 的 RGB，**沒有 frame stack**；遊玩時用 `deterministic=False`。
-- 訓練入口：`env.train(PPO, params, total_timesteps=..., n_envs=..., force_train=..., use_custom_policy=..., continue_from=...)`
+- 訓練：不一定使用PPO，可以使用其他模型或演算法訓練(沒有說明禁止的地方都能改)
+  - 換成非 PPO 的演算法時，`play.py` 寫死的 `PPO.load(...)` 要改成對應的類別（改 play.py 前要先詢問使用者）；`env.train()` 可直接傳入 DQN、A2C 等 SB3 演算法，不用改。
 
-## 建議流程
-1. 先填好 client_config.py，用預設設定訓練一小段並上傳一局，確認整個流程能跑通。
-2. 拉長 total_timesteps（至少數十萬步起跳），把 n_envs 設成 CPU 核心數。
-3. 一次只改一個地方（獎勵 / 畫面 / 網路 / 參數），並記錄每次的分數。
-4. 好的模型先備份，再用 `python play.py 50` 多玩幾局，挑最高分上傳。
+
