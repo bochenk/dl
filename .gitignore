@@ -1,0 +1,19 @@
+# 模型與錄影（檔案大）
+models/
+recordings/
+*.zip
+*.mp4
+*.avi
+
+# 原始下載檔
+*.pdf
+game_environment (1).py
+*.old_from_zip
+
+# Python
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
+.venv/
+logs/
+tensorboard/
