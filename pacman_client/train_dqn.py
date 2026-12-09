@@ -15,6 +15,7 @@ RAM + 畫面 的 DQN 訓練（不會上傳任何東西）。
 """
 import argparse
 import os
+import time
 from collections import deque
 
 import numpy as np
@@ -48,17 +49,63 @@ class RawScoreCallback(BaseCallback):
         return True
 
 
+class TempGuardCallback(BaseCallback):
+    """
+    CPU 溫度保護：讀 temp_monitor.ps1 寫的 logs/cpu_temp.txt（「溫度 unix時間」）。
+    溫度 >= max_temp 就暫停訓練（環境與 GPU 都停），降到 <= resume_temp 再繼續。
+    讀不到或資料超過 stale_sec 秒沒更新，也當作危險而暫停（fail-safe）。
+    """
+    def __init__(self, path, max_temp=78.0, resume_temp=70.0, stale_sec=30, check_every=200):
+        super().__init__()
+        self.path, self.max_temp, self.resume_temp = path, max_temp, resume_temp
+        self.stale_sec, self.check_every = stale_sec, check_every
+        self.paused_sec = 0.0
+
+    def _read(self):
+        try:
+            t, ts = open(self.path).read().split()
+            if time.time() - float(ts) > self.stale_sec:
+                return None
+            return float(t)
+        except (OSError, ValueError):
+            return None
+
+    def _on_step(self) -> bool:
+        if self.n_calls % self.check_every:
+            return True
+        t = self._read()
+        if t is not None and t < self.max_temp:
+            self.logger.record("system/cpu_temp", t)
+            return True
+        reason = f"CPU {t:.0f}°C >= {self.max_temp:.0f}°C" if t is not None else "讀不到 CPU 溫度（temp_monitor.ps1 有在跑嗎？）"
+        print(f"\n[溫度保護] {reason}，暫停訓練，等降到 {self.resume_temp:.0f}°C 以下...", flush=True)
+        start = time.time()
+        while True:
+            time.sleep(5)
+            t = self._read()
+            if t is not None and t <= self.resume_temp:
+                break
+        self.paused_sec += time.time() - start
+        self.logger.record("system/paused_sec", self.paused_sec)
+        print(f"[溫度保護] 已降到 {t:.0f}°C，暫停 {time.time() - start:.0f} 秒，繼續訓練", flush=True)
+        return True
+
+
 def main():
     p = argparse.ArgumentParser()
     p.add_argument("--steps", type=int, default=10_000_000)
     p.add_argument("--n-envs", type=int, default=16, help="平行環境數（CPU 16 核）")
     p.add_argument("--buffer", default="auto", help="replay buffer 筆數；auto = 用滿剩餘 VRAM（buffer 放在 GPU）")
     p.add_argument("--reserve-gb", type=float, default=1.5, help="auto 時保留多少 VRAM 給網路訓練")
-    p.add_argument("--batch", type=int, default=1024)
+    p.add_argument("--batch", type=int, default=2048)
     p.add_argument("--grad-steps", type=int, default=1, help="每次 vec step（n_envs 筆經驗）做幾次梯度更新")
     p.add_argument("--lr", type=float, default=1e-4)
     p.add_argument("--continue", dest="cont", default=None, help="接續訓練的模型路徑")
     p.add_argument("--seed", type=int, default=0)
+    p.add_argument("--max-temp", type=float, default=78.0, help="CPU 溫度達到就暫停訓練（°C）")
+    p.add_argument("--resume-temp", type=float, default=70.0, help="降到這個溫度再繼續（°C）")
+    p.add_argument("--temp-file", default="logs/cpu_temp.txt", help="temp_monitor.ps1 寫的溫度檔")
+    p.add_argument("--no-temp-guard", action="store_true", help="關掉溫度保護")
     args = p.parse_args()
 
     os.makedirs("models/checkpoints", exist_ok=True)
@@ -113,6 +160,8 @@ def main():
 
     callbacks = CallbackList([
         RawScoreCallback(),
+        *([] if args.no_temp_guard else
+          [TempGuardCallback(args.temp_file, args.max_temp, args.resume_temp)]),
         CheckpointCallback(save_freq=max(500_000 // args.n_envs, 1),
                            save_path="models/checkpoints", name_prefix="dqn_ram"),
     ])
