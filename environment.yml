@@ -1,0 +1,17 @@
+name: pacman
+channels:
+  - conda-forge
+dependencies:
+  - python=3.11
+  - pip
+  - pip:
+      - --extra-index-url https://download.pytorch.org/whl/cu132
+      - torch
+      - gymnasium
+      - ale-py
+      - stable-baselines3[extra]
+      - opencv-python-headless
+      - numpy
+      - matplotlib
+      - requests
+      - ipykernel

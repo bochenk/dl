@@ -5,7 +5,8 @@
 
 ## 環境
 - 使用wsl
-- 建立conda環境
+- 建立conda環境：WSL 裝了 Miniforge（`~/miniforge3`），環境名 `pacman`（Python 3.11，torch 2.15+cu132），設定在 `environment.yml`
+  - 啟用：`conda activate pacman`；重建：`conda env create -f environment.yml`
 - 套件：gymnasium、ale-py、stable-baselines3、opencv-python-headless、numpy、matplotlib、requests
 - 確認 GPU：`python -c "import torch; print(torch.cuda.is_available())"`
 
