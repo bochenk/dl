@@ -39,6 +39,6 @@
 - 獎勵：log 壓縮分數（豆子=+1）、連續 50 步沒得分後每步 -0.1、掉命 -10。
 - 網路 `RamImageExtractor`（CNN+MLP），`MultiInputPolicy`；`game_environment.train()` 寫死 CnnPolicy 不能用，所以自己建 DQN。
 - Replay buffer 放 GPU（`gpu_buffer.py`），auto 用滿 VRAM（約 30 萬筆）；子行程用 fork（forkserver 會吃光 7GB RAM）。
-- 預設 16 envs、batch 2048、grad-steps 4 → GPU 約 100%。
+- 預設 16 envs、batch 1024、grad-steps 1 → 約 780 步/秒、GPU 約 83%（batch 2048×4 次可到 100% 但只有 79 步/秒，太慢）。
 - 本地評估：`python eval_local.py [模型] [局數]`（不上傳）。`play.py` 還是 `PPO.load`，上傳前要改（先問使用者）。
 
