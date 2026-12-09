@@ -6,10 +6,10 @@
 SERVER_URL = "https://pacman.e806.tw"
 
 # 學號
-STUDENT_ID = ""
+STUDENT_ID = "413770859"
 
 # 暱稱：排行榜上顯示的名字，1~24 個字。之後想改名，改這裡再上傳一局就會更新
-PLAYER_NAME = ""
+PLAYER_NAME = "67"
 
 # 頭像：圖片路徑（png / jpg / webp / gif），例如 "avatar.png"
 # 設成 None 就用預設的小鬼頭像。圖片會自動裁成正方形、縮成 128x128 再隨成績一起上傳

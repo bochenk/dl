@@ -23,6 +23,7 @@
 - `game_environment.py` 已換成助教後來發的新版（gzip 上傳、邊玩邊錄影、一局最多 216000 幀）。zip 裡的舊版留在 `game_environment.py.old_from_zip`。
 
 ## 重要限制與注意事項
+- **上傳前一定先問使用者**：訓練、評估都在本地跑；任何會把成績/錄影送到排行榜伺服器的動作（`play.py`、`env.play()` 等）執行前都要先取得使用者同意。
 - 上傳的分數一定是**原始遊戲分數**，自訂獎勵只是用來幫助模型學習。
 - 有用 use_custom_obs 訓練的話，client_config.py 的 USE_CUSTOM_OBS 也要設 True；改觀察處理時要同步修改 `observation_space`。
 - 改了網路架構或觀察處理，就要用 `force_train=True` 從頭訓練；`continue_from` 必須用同樣的設定。
